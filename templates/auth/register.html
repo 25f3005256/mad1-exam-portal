@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Register{% endblock %}
+
+{% block content %}
+<div class="card shadow-sm auth-card">
+  <div class="card-body p-4">
+    <h1 class="h4 mb-3">Register</h1>
+    <form method="POST" action="{{ url_for('auth.register') }}">
+      <div class="mb-3">
+        <label class="form-label d-block">I am a</label>
+        <div class="form-check form-check-inline">
+          <input class="form-check-input" type="radio" name="role" id="role_student" value="student"
+                 {% if form.get('role', 'student') == 'student' %}checked{% endif %}>
+          <label class="form-check-label" for="role_student">Student</label>
+        </div>
+        <div class="form-check form-check-inline">
+          <input class="form-check-input" type="radio" name="role" id="role_examiner" value="examiner"
+                 {% if form.get('role') == 'examiner' %}checked{% endif %}>
+          <label class="form-check-label" for="role_examiner">Examiner</label>
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <label for="name" class="form-label">Full name</label>
+        <input type="text" class="form-control" id="name" name="name"
+               value="{{ form.get('name', '') }}" required>
+      </div>
+      <div class="mb-3">
+        <label for="email" class="form-label">Email</label>
+        <input type="email" class="form-control" id="email" name="email"
+               value="{{ form.get('email', '') }}" required>
+      </div>
+      <div class="mb-3">
+        <label for="phone" class="form-label">Phone <span class="text-muted">(optional)</span></label>
+        <input type="text" class="form-control" id="phone" name="phone"
+               value="{{ form.get('phone', '') }}">
+      </div>
+      <div class="row">
+        <div class="col-md-6 mb-3">
+          <label for="password" class="form-label">Password</label>
+          <input type="password" class="form-control" id="password" name="password" minlength="6" required>
+        </div>
+        <div class="col-md-6 mb-3">
+          <label for="confirm_password" class="form-label">Confirm password</label>
+          <input type="password" class="form-control" id="confirm_password" name="confirm_password" required>
+        </div>
+      </div>
+
+      <!-- No JavaScript: these fields are always shown and only used for examiners -->
+      <fieldset class="border rounded p-3 mb-3">
+        <legend class="fs-6 w-auto px-1 mb-0">Examiners only</legend>
+        <div class="mb-2">
+          <label for="department" class="form-label">Department</label>
+          <input type="text" class="form-control" id="department" name="department"
+                 value="{{ form.get('department', '') }}">
+        </div>
+        <div>
+          <label for="contact" class="form-label">Contact (office / extension)</label>
+          <input type="text" class="form-control" id="contact" name="contact"
+                 value="{{ form.get('contact', '') }}">
+        </div>
+      </fieldset>
+
+      <button type="submit" class="btn btn-primary w-100">Register</button>
+    </form>
+    <p class="mt-3 mb-0 text-center">
+      Already registered? <a href="{{ url_for('auth.login') }}">Login</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

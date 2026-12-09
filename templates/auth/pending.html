@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Account {{ status }}{% endblock %}
+
+{% block content %}
+<div class="card shadow-sm auth-card">
+  <div class="card-body p-4 text-center">
+    {% if status == 'Deactivated' %}
+      <h1 class="h4 text-danger">Account deactivated</h1>
+      <p class="mb-0">Your examiner account has been deactivated by the admin.
+        Please contact the exam office if you think this is a mistake.</p>
+    {% else %}
+      <h1 class="h4 text-warning">Awaiting approval</h1>
+      <p class="mb-0">Your examiner account is <strong>pending</strong>.
+        You can use the examiner dashboard once the admin approves it.</p>
+    {% endif %}
+    <a href="{{ url_for('auth.logout') }}" class="btn btn-outline-secondary mt-3">Logout</a>
+  </div>
+</div>
+{% endblock %}

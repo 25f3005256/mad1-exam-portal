@@ -32,7 +32,16 @@ def load_user(user_id):
 
 
 # --- Blueprints --------------------------------------------------------------
-# Registered in Step 2 onwards (auth, admin, examiner, student).
+# Imported here (after db and login_manager exist) and attached to the app.
+from routes.admin import admin  # noqa: E402
+from routes.auth import auth  # noqa: E402
+from routes.examiner import examiner  # noqa: E402
+from routes.student import student  # noqa: E402
+
+app.register_blueprint(auth)
+app.register_blueprint(admin)
+app.register_blueprint(examiner)
+app.register_blueprint(student)
 
 
 # --- Database setup ----------------------------------------------------------
