@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Edit slot{% endblock %}
+
+{% block content %}
+<div class="card shadow-sm auth-card">
+  <div class="card-body">
+    <h1 class="h4 mb-1">Edit slot</h1>
+    <p class="text-muted">{{ slot.exam.name }}</p>
+    <form method="POST">
+      {% include "examiner/_slot_fields.html" %}
+      <button class="btn btn-primary">Save</button>
+      <a href="{{ url_for('examiner.exam_slots', exam_id=slot.exam_id) }}" class="btn btn-link">Cancel</a>
+    </form>
+  </div>
+</div>
+{% endblock %}

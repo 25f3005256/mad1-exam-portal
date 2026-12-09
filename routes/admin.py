@@ -254,7 +254,10 @@ def exam_detail(exam_id):
     exam = db.get_or_404(Examination, exam_id)
     # Approved examiners who are not yet assigned, for the "assign" dropdown
     unassigned = [u for u in approved_examiners() if u not in exam.examiners]
+    # Examiners who still run slots here cannot be unassigned, so hide their Remove button
+    busy_ids = {s.examiner_id for s in exam.slots if s.status != "Cancelled"}
     return render_template("admin/exam_detail.html", exam=exam, unassigned=unassigned,
+                           busy_ids=busy_ids,
                            next_status=NEXT_STATUS.get(exam.status),
                            rubric_sum=rubric_total(exam), locked=has_evaluations(exam))
 

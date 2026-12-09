@@ -115,3 +115,35 @@ def format_time(value):
 def input_datetime(value):
     """Value for a datetime-local input box."""
     return value.strftime("%Y-%m-%dT%H:%M") if value else ""
+
+
+# ---------------------------------------------------------------------------
+# Profile editing (shared by examiners and students)
+# ---------------------------------------------------------------------------
+def profile_errors(user, form):
+    """Validate the profile form. The password is changed only if a new one is typed."""
+    errors = []
+    if not form.get("name", "").strip():
+        errors.append("Name is required.")
+    if user.role == "examiner" and not form.get("department", "").strip():
+        errors.append("Department is required.")
+    new_password = form.get("new_password", "")
+    if new_password:
+        if not user.check_password(form.get("current_password", "")):
+            errors.append("Current password is incorrect.")
+        if len(new_password) < 6:
+            errors.append("New password must be at least 6 characters.")
+        if new_password != form.get("confirm_password", ""):
+            errors.append("New passwords do not match.")
+    return errors
+
+
+def apply_profile(user, form):
+    """Copy the (already validated) profile form onto the user. Caller commits."""
+    user.name = form["name"].strip()
+    user.phone = form.get("phone", "").strip()
+    if user.role == "examiner" and user.examiner_profile:
+        user.examiner_profile.department = form["department"].strip()
+        user.examiner_profile.contact = form.get("contact", "").strip()
+    if form.get("new_password"):
+        user.set_password(form["new_password"])

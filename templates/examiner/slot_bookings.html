@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "macros.html" import status_badge %}
+{% block title %}Booked students{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-1">{{ slot.exam.name }}: booked students</h1>
+<p class="text-muted">{{ slot.date|d }}, {{ slot.start_time|t }} to {{ slot.end_time|t }} ·
+  {{ slot.capacity - slot.available_seats }} of {{ slot.capacity }} seats booked · {{ status_badge(slot.status) }}</p>
+
+<table class="table table-hover bg-white shadow-sm align-middle">
+  <thead class="table-light">
+    <tr><th>Student</th><th>Email</th><th>Booked at</th><th>Status</th><th>Marks</th><th></th></tr>
+  </thead>
+  <tbody>
+    {% for b in bookings %}
+      <tr class="{{ 'text-muted' if b.status == 'Cancelled' }}">
+        <td>{{ b.student.name }}</td>
+        <td>{{ b.student.email }}</td>
+        <td><small>{{ b.booked_at|dt }}</small></td>
+        <td>{{ status_badge(b.status) }}</td>
+        <td>{{ '%g'|format(b.evaluation.total_marks) ~ ' / ' ~ slot.exam.max_marks if b.evaluation else '' }}</td>
+        <td class="text-end">
+          {% if b.status == 'Booked' %}
+            <a href="{{ url_for('examiner.evaluate', booking_id=b.id) }}" class="btn btn-sm btn-primary">Evaluate</a>
+          {% elif b.status == 'Completed' %}
+            <a href="{{ url_for('examiner.evaluate', booking_id=b.id) }}" class="btn btn-sm btn-outline-secondary">View</a>
+          {% endif %}
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="6" class="text-muted">No students have booked this slot yet.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+<a href="{{ url_for('examiner.exam_slots', exam_id=slot.exam_id) }}">&larr; Back to exam</a>
+{% endblock %}

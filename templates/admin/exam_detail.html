@@ -49,7 +49,11 @@
           <li class="list-group-item d-flex justify-content-between align-items-center">
             <span>{{ user.name }} <small class="text-muted">{{ user.email }}</small>
               {% if user.examiner_profile.status != 'Approved' %}{{ status_badge(user.examiner_profile.status) }}{% endif %}</span>
-            {{ post_button(url_for('admin.unassign_examiner', exam_id=exam.id, user_id=user.id), 'Remove') }}
+            {% if user.id in busy_ids %}
+              <small class="text-muted">has slots</small>
+            {% else %}
+              {{ post_button(url_for('admin.unassign_examiner', exam_id=exam.id, user_id=user.id), 'Remove') }}
+            {% endif %}
           </li>
         {% else %}
           <li class="list-group-item text-muted">No examiners assigned.</li>

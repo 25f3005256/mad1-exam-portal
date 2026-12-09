@@ -1,0 +1,30 @@
+{# The examiner's slots. Needs `slots`. #}
+{% from "macros.html" import status_badge, post_button %}
+<table class="table mb-0 align-middle">
+  <thead class="table-light">
+    <tr><th>Exam</th><th>Date</th><th>Time</th><th>Booked</th><th>Status</th><th></th></tr>
+  </thead>
+  <tbody>
+    {% for s in slots %}
+      <tr>
+        <td>{{ s.exam.name }}</td>
+        <td>{{ s.date|d }}</td>
+        <td>{{ s.start_time|t }} to {{ s.end_time|t }}</td>
+        <td>{{ s.capacity - s.available_seats }} / {{ s.capacity }}</td>
+        <td>{{ status_badge(s.status) }}</td>
+        <td class="text-end text-nowrap">
+          {% if s.status != 'Cancelled' %}
+            <a href="{{ url_for('examiner.slot_bookings', slot_id=s.id) }}" class="btn btn-sm btn-outline-primary">Students</a>
+            {# Rule 2: edit/remove only while the exam is in Slot Creation #}
+            {% if s.exam.status == 'Slot Creation' %}
+              <a href="{{ url_for('examiner.edit_slot', slot_id=s.id) }}" class="btn btn-sm btn-outline-secondary">Edit</a>
+              {{ post_button(url_for('examiner.delete_slot', slot_id=s.id), 'Remove') }}
+            {% endif %}
+          {% endif %}
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="6" class="text-muted">No slots yet.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>

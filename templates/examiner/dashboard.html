@@ -1,7 +1,71 @@
 {% extends "base.html" %}
+{% from "macros.html" import status_badge %}
 {% block title %}Examiner Dashboard{% endblock %}
 
 {% block content %}
-<h1 class="h3">Examiner Dashboard</h1>
-<p class="text-muted">Welcome, {{ current_user.name }}. Your exams and slots will appear here.</p>
+<h1 class="h3 mb-4">Welcome, {{ current_user.name }}</h1>
+
+<div class="row g-3 mb-4">
+  {% for label, value in stats.items() %}
+    <div class="col-6 col-lg-3">
+      <div class="card stat-card text-center shadow-sm">
+        <div class="card-body">
+          <div class="display-6">{{ value }}</div>
+          <div class="text-muted">{{ label }}</div>
+        </div>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+
+<div class="row g-4">
+  <!-- Assigned exams -->
+  <div class="col-lg-6">
+    <div class="card shadow-sm">
+      <div class="card-header fw-semibold">Assigned exams</div>
+      <ul class="list-group list-group-flush">
+        {% for exam in exams %}
+          <li class="list-group-item">
+            <div class="d-flex justify-content-between">
+              <a href="{{ url_for('examiner.exam_slots', exam_id=exam.id) }}">{{ exam.course.code }}: {{ exam.name }}</a>
+              {{ status_badge(exam.status) }}
+            </div>
+            <small class="text-muted">
+              {% if slot_creation_open(exam) %}
+                Slot creation is open until {{ exam.slot_creation_end|dt }}
+              {% else %}
+                Slot creation: {{ exam.slot_creation_start|dt }} to {{ exam.slot_creation_end|dt }}
+              {% endif %}
+            </small>
+          </li>
+        {% else %}
+          <li class="list-group-item text-muted">The admin has not assigned you to any exam yet.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  <!-- Pending evaluations -->
+  <div class="col-lg-6">
+    <div class="card shadow-sm">
+      <div class="card-header fw-semibold">Pending evaluations</div>
+      <ul class="list-group list-group-flush">
+        {% for b in pending %}
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <span>{{ b.student.name }} <small class="text-muted">{{ b.exam.name }}, {{ b.slot.date|d }} {{ b.slot.start_time|t }}</small></span>
+            <a href="{{ url_for('examiner.evaluate', booking_id=b.id) }}" class="btn btn-sm btn-primary">Evaluate</a>
+          </li>
+        {% else %}
+          <li class="list-group-item text-muted">Nothing to evaluate.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- Upcoming slots -->
+<div class="card shadow-sm mt-4">
+  <div class="card-header fw-semibold">My slots</div>
+  {% include "examiner/_slots_table.html" %}
+</div>
 {% endblock %}

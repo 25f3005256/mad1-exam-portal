@@ -1,0 +1,25 @@
+{# Slot form fields, shared by create and edit.
+   Shows typed values after an error (form), else the slot's saved values. #}
+{% set typed = form if form else (request.form if request.method == 'POST' else {}) %}
+<div class="mb-2">
+  <label class="form-label">Date</label>
+  <input type="date" name="date" class="form-control" required
+         value="{{ typed.get('date') or (slot.date.isoformat() if slot else '') }}">
+</div>
+<div class="row">
+  <div class="col-6 mb-2">
+    <label class="form-label">Start</label>
+    <input type="time" name="start_time" class="form-control" required
+           value="{{ typed.get('start_time') or (slot.start_time|t if slot else '') }}">
+  </div>
+  <div class="col-6 mb-2">
+    <label class="form-label">End</label>
+    <input type="time" name="end_time" class="form-control" required
+           value="{{ typed.get('end_time') or (slot.end_time|t if slot else '') }}">
+  </div>
+</div>
+<div class="mb-3">
+  <label class="form-label">Capacity (students)</label>
+  <input type="number" name="capacity" min="1" class="form-control" required
+         value="{{ typed.get('capacity') or (slot.capacity if slot else '') }}">
+</div>

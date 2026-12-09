@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}My profile{% endblock %}
+
+{% block content %}
+{# Shared by examiners and students. After an error show what was typed. #}
+{% set src = request.form if request.method == 'POST' else {} %}
+{% set profile = current_user.examiner_profile %}
+<div class="card shadow-sm auth-card">
+  <div class="card-body p-4">
+    <h1 class="h4 mb-3">My profile</h1>
+    <form method="POST">
+      <div class="mb-2">
+        <label class="form-label">Email</label>
+        <input class="form-control" value="{{ current_user.email }}" disabled>
+      </div>
+      <div class="mb-2">
+        <label class="form-label" for="name">Full name</label>
+        <input class="form-control" id="name" name="name" value="{{ src.get('name', current_user.name) }}" required>
+      </div>
+      <div class="mb-2">
+        <label class="form-label" for="phone">Phone</label>
+        <input class="form-control" id="phone" name="phone" value="{{ src.get('phone', current_user.phone or '') }}">
+      </div>
+      {% if current_user.role == 'examiner' %}
+        <div class="mb-2">
+          <label class="form-label" for="department">Department</label>
+          <input class="form-control" id="department" name="department" value="{{ src.get('department', profile.department or '') }}" required>
+        </div>
+        <div class="mb-2">
+          <label class="form-label" for="contact">Contact</label>
+          <input class="form-control" id="contact" name="contact" value="{{ src.get('contact', profile.contact or '') }}">
+        </div>
+      {% endif %}
+
+      <fieldset class="border rounded p-3 my-3">
+        <legend class="fs-6 w-auto px-1 mb-0">Change password (optional)</legend>
+        <input type="password" class="form-control mb-2" name="current_password" placeholder="Current password">
+        <input type="password" class="form-control mb-2" name="new_password" placeholder="New password (min 6)">
+        <input type="password" class="form-control" name="confirm_password" placeholder="Confirm new password">
+      </fieldset>
+      <button class="btn btn-primary">Save profile</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
