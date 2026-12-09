@@ -1,0 +1,21 @@
+# Python virtual environment
+venv/
+.venv/
+
+# Python cache files
+__pycache__/
+*.pyc
+
+# Flask instance folder (holds the SQLite database at runtime)
+instance/
+
+# Database files: tables are created by db.create_all(), never shipped
+*.db
+
+# Secrets
+.env
+
+# Local check/test scripts (not part of the submission)
+scratch/
+
+
