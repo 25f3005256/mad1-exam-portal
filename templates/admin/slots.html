@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "macros.html" import status_badge %}
+{% block title %}Slots{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <h1 class="h3 mb-0">All slots</h1>
+  <!-- Filter by exam (plain GET form) -->
+  <form method="GET" class="d-flex gap-2">
+    <select name="exam_id" class="form-select form-select-sm">
+      <option value="">All exams</option>
+      {% for e in exams %}
+        <option value="{{ e.id }}" {% if exam_id == e.id %}selected{% endif %}>{{ e.course.code }}: {{ e.name }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn btn-sm btn-outline-primary">Filter</button>
+  </form>
+</div>
+
+<table class="table table-hover bg-white shadow-sm align-middle">
+  <thead class="table-light">
+    <tr><th>ID</th><th>Exam</th><th>Date</th><th>Time</th><th>Seats left</th><th>Status</th><th>Examiner</th></tr>
+  </thead>
+  <tbody>
+    {% for s in slots %}
+      <tr>
+        <td>{{ s.id }}</td>
+        <td><a href="{{ url_for('admin.exam_detail', exam_id=s.exam_id) }}">{{ s.exam.name }}</a></td>
+        <td>{{ s.date|d }}</td>
+        <td>{{ s.start_time|t }} to {{ s.end_time|t }}</td>
+        <td>{{ s.available_seats }} / {{ s.capacity }}</td>
+        <td>{{ status_badge(s.status) }}</td>
+        <td>
+          {% if s.status == 'Cancelled' %}
+            {{ s.examiner.name }}
+          {% else %}
+            <!-- Change examiner: only approved examiners assigned to this exam -->
+            <form method="POST" action="{{ url_for('admin.change_examiner', slot_id=s.id) }}" class="d-flex gap-1">
+              <select name="examiner_id" class="form-select form-select-sm">
+                <option value="{{ s.examiner_id }}">{{ s.examiner.name }}</option>
+                {% for e in s.exam.examiners if e.id != s.examiner_id and e.examiner_profile and e.examiner_profile.status == 'Approved' %}
+                  <option value="{{ e.id }}">{{ e.name }}</option>
+                {% endfor %}
+              </select>
+              <button class="btn btn-sm btn-outline-primary">Change</button>
+            </form>
+          {% endif %}
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="7" class="text-muted">No slots.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

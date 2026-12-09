@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "macros.html" import status_badge, post_button %}
+{% block title %}Courses{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-3">Courses</h1>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <table class="table table-hover bg-white shadow-sm">
+      <thead class="table-light">
+        <tr><th>Code</th><th>Name</th><th>Exams</th><th>Status</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for course in courses %}
+          <tr>
+            <td class="fw-semibold">{{ course.code }}</td>
+            <td>{{ course.name }}<br><small class="text-muted">{{ course.description }}</small></td>
+            <td>{{ course.exams|length }}</td>
+            <td>{{ status_badge(course.status) }}</td>
+            <td class="text-end text-nowrap">
+              <a href="{{ url_for('admin.edit_course', course_id=course.id) }}" class="btn btn-sm btn-outline-primary">Edit</a>
+              {{ post_button(url_for('admin.delete_course', course_id=course.id), 'Delete') }}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5" class="text-muted">No courses yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Add course -->
+  <div class="col-lg-4">
+    <div class="card shadow-sm">
+      <div class="card-header fw-semibold">Add course</div>
+      <div class="card-body">
+        <form method="POST">
+          {% include "admin/_course_fields.html" %}
+          <button type="submit" class="btn btn-primary w-100">Add course</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

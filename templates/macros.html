@@ -1,0 +1,22 @@
+{# Reusable template pieces. Import with: {% from "macros.html" import status_badge %} #}
+
+{# A coloured Bootstrap badge for any status value #}
+{% macro status_badge(status) -%}
+  {%- set colours = {
+      'Active': 'success', 'Inactive': 'secondary',
+      'Pending': 'warning', 'Approved': 'success', 'Deactivated': 'secondary',
+      'Draft': 'secondary', 'Slot Creation': 'info', 'Booking Open': 'primary',
+      'Closed': 'dark', 'Completed': 'success',
+      'Available': 'success', 'Full': 'warning', 'Cancelled': 'danger',
+      'Booked': 'primary'
+  } -%}
+  <span class="badge bg-{{ colours.get(status, 'secondary') }}">{{ status }}</span>
+{%- endmacro %}
+
+{# A small POST form with one button (used for delete / approve / status actions) #}
+{% macro post_button(action, label, style='outline-danger', name=None, value=None) -%}
+  <form method="POST" action="{{ action }}" class="d-inline">
+    {% if name %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endif %}
+    <button type="submit" class="btn btn-sm btn-{{ style }}">{{ label }}</button>
+  </form>
+{%- endmacro %}

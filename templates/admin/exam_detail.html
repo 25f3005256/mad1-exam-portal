@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% from "macros.html" import status_badge, post_button %}
+{% block title %}{{ exam.name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start mb-3 gap-2">
+  <div>
+    <h1 class="h3 mb-1">{{ exam.name }} {{ status_badge(exam.status) }}</h1>
+    <div class="text-muted">{{ exam.course.code }}: {{ exam.course.name }} · {{ exam.exam_type }} ·
+      {{ exam.duration_min }} min · {{ exam.max_marks }} marks · ID {{ exam.id }}</div>
+  </div>
+  <div class="text-nowrap">
+    <a href="{{ url_for('admin.edit_exam', exam_id=exam.id) }}" class="btn btn-outline-primary">Edit</a>
+    {% if exam.status == 'Draft' and not exam.slots %}
+      {{ post_button(url_for('admin.delete_exam', exam_id=exam.id), 'Delete exam') }}
+    {% endif %}
+  </div>
+</div>
+
+<!-- Timeline + status flow -->
+<div class="card shadow-sm mb-4">
+  <div class="card-body">
+    <div class="row text-center g-2 mb-3">
+      <div class="col-md-3"><small class="text-muted d-block">Slot creation starts</small>{{ exam.slot_creation_start|dt }}</div>
+      <div class="col-md-3"><small class="text-muted d-block">Slot creation ends</small>{{ exam.slot_creation_end|dt }}</div>
+      <div class="col-md-3"><small class="text-muted d-block">Booking starts</small>{{ exam.booking_start|dt }}</div>
+      <div class="col-md-3"><small class="text-muted d-block">Booking ends</small>{{ exam.booking_end|dt }}</div>
+    </div>
+    <div class="d-flex align-items-center flex-wrap gap-2">
+      <span class="me-1">Status flow:</span>
+      {% for s in ['Draft', 'Slot Creation', 'Booking Open', 'Closed', 'Completed'] %}
+        <span class="badge {{ 'bg-primary' if s == exam.status else 'bg-light text-dark border' }}">{{ s }}</span>
+        {% if not loop.last %}<span class="text-muted">→</span>{% endif %}
+      {% endfor %}
+      {% if next_status %}
+        <span class="ms-auto">{{ post_button(url_for('admin.change_exam_status', exam_id=exam.id), 'Move to ' ~ next_status, 'primary', 'status', next_status) }}</span>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Examiners -->
+  <div class="col-lg-5">
+    <div class="card shadow-sm h-100">
+      <div class="card-header fw-semibold">Assigned examiners</div>
+      <ul class="list-group list-group-flush">
+        {% for user in exam.examiners %}
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <span>{{ user.name }} <small class="text-muted">{{ user.email }}</small>
+              {% if user.examiner_profile.status != 'Approved' %}{{ status_badge(user.examiner_profile.status) }}{% endif %}</span>
+            {{ post_button(url_for('admin.unassign_examiner', exam_id=exam.id, user_id=user.id), 'Remove') }}
+          </li>
+        {% else %}
+          <li class="list-group-item text-muted">No examiners assigned.</li>
+        {% endfor %}
+      </ul>
+      <div class="card-body">
+        {% if unassigned %}
+          <form method="POST" action="{{ url_for('admin.assign_examiner', exam_id=exam.id) }}" class="d-flex gap-2">
+            <select name="examiner_id" class="form-select form-select-sm" required>
+              {% for user in unassigned %}
+                <option value="{{ user.id }}">{{ user.name }} ({{ user.examiner_profile.department }})</option>
+              {% endfor %}
+            </select>
+            <button class="btn btn-sm btn-primary text-nowrap">Assign</button>
+          </form>
+        {% else %}
+          <small class="text-muted">All approved examiners are assigned.</small>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Rubrics -->
+  <div class="col-lg-7">
+    <div class="card shadow-sm h-100">
+      <div class="card-header fw-semibold d-flex justify-content-between">
+        Rubric <span class="fw-normal">{{ rubric_sum|round(2) }} / {{ exam.max_marks }} marks used</span>
+      </div>
+      <table class="table mb-0">
+        <thead class="table-light"><tr><th>Criterion</th><th>Max</th><th>Weightage</th><th></th></tr></thead>
+        <tbody>
+          {% for r in exam.rubrics %}
+            <tr>
+              <td>{{ r.criterion }}<br><small class="text-muted">{{ r.description }}</small></td>
+              <td>{{ '%g'|format(r.max_marks) }}</td>
+              <td>{{ '%g'|format(r.weightage) if r.weightage is not none else '-' }}</td>
+              <td class="text-end text-nowrap">
+                {% if not locked %}
+                  <a href="{{ url_for('admin.edit_rubric', rubric_id=r.id) }}" class="btn btn-sm btn-outline-primary">Edit</a>
+                  {{ post_button(url_for('admin.delete_rubric', rubric_id=r.id), 'Delete') }}
+                {% endif %}
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="4" class="text-muted">No criteria yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <div class="card-body">
+        {% if locked %}
+          <small class="text-muted">Locked: students have already been evaluated.</small>
+        {% else %}
+          <form method="POST" action="{{ url_for('admin.add_rubric', exam_id=exam.id) }}" class="row g-2">
+            <div class="col-md-4"><input name="criterion" class="form-control form-control-sm" placeholder="Criterion" required></div>
+            <div class="col-md-2"><input name="max_marks" type="number" step="0.5" min="0.5" class="form-control form-control-sm" placeholder="Max" required></div>
+            <div class="col-md-2"><input name="weightage" type="number" step="0.01" min="0" class="form-control form-control-sm" placeholder="Weight"></div>
+            <div class="col-md-4"><input name="description" class="form-control form-control-sm" placeholder="Description"></div>
+            <div class="col-12"><button class="btn btn-sm btn-primary">Add criterion</button></div>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Slots of this exam -->
+<div class="card shadow-sm mt-4">
+  <div class="card-header fw-semibold d-flex justify-content-between">
+    Slots
+    <a href="{{ url_for('admin.slots', exam_id=exam.id) }}">Manage slots</a>
+  </div>
+  <table class="table mb-0">
+    <thead class="table-light"><tr><th>Date</th><th>Time</th><th>Examiner</th><th>Seats left</th><th>Status</th></tr></thead>
+    <tbody>
+      {% for s in exam.slots %}
+        <tr>
+          <td>{{ s.date|d }}</td>
+          <td>{{ s.start_time|t }} to {{ s.end_time|t }}</td>
+          <td>{{ s.examiner.name }}</td>
+          <td>{{ s.available_seats }} / {{ s.capacity }}</td>
+          <td>{{ status_badge(s.status) }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="5" class="text-muted">Examiners create slots once the exam is in 'Slot Creation'.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

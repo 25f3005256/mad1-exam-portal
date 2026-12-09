@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% from "macros.html" import status_badge %}
+{% block title %}Bookings{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <h1 class="h3 mb-0">All bookings</h1>
+  <div class="btn-group btn-group-sm">
+    {% for s in ['', 'Booked', 'Cancelled', 'Completed'] %}
+      <a href="{{ url_for('admin.bookings', status=s) }}" class="btn {{ 'btn-primary' if status == s else 'btn-outline-primary' }}">{{ s or 'All' }}</a>
+    {% endfor %}
+  </div>
+</div>
+
+{% include "admin/_bookings_table.html" %}
+{% endblock %}

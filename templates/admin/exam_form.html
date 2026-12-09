@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit exam' if exam else 'New exam' }}{% endblock %}
+
+{% block content %}
+{# After a failed submit show what was typed (form); otherwise the saved exam values #}
+{% macro val(field) -%}
+  {%- if form -%}{{ form.get(field, '') }}
+  {%- elif exam -%}{{ exam[field] if exam[field] is not none else '' }}
+  {%- endif -%}
+{%- endmacro %}
+{% macro dt_val(field) -%}
+  {%- if form -%}{{ form.get(field, '') }}
+  {%- elif exam -%}{{ exam[field]|input_dt }}
+  {%- endif -%}
+{%- endmacro %}
+
+<div class="card shadow-sm mx-auto" style="max-width: 760px;">
+  <div class="card-body p-4">
+    <h1 class="h4 mb-3">{{ 'Edit exam' if exam else 'New exam' }}</h1>
+    <form method="POST">
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label">Course</label>
+          <select name="course_id" class="form-select" required>
+            <option value="">Choose...</option>
+            {% for c in courses %}
+              <option value="{{ c.id }}" {% if val('course_id') == c.id|string %}selected{% endif %}>
+                {{ c.code }}: {{ c.name }}{% if c.status != 'Active' %} (Inactive){% endif %}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Exam name</label>
+          <input type="text" name="name" class="form-control" value="{{ val('name') }}" required>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Type</label>
+          <select name="exam_type" class="form-select" required>
+            {% for t in exam_types %}
+              <option value="{{ t }}" {% if val('exam_type') == t %}selected{% endif %}>{{ t }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Duration (minutes)</label>
+          <input type="number" name="duration_min" min="1" class="form-control" value="{{ val('duration_min') }}" required>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Max marks</label>
+          <input type="number" name="max_marks" min="1" class="form-control" value="{{ val('max_marks') }}" required>
+        </div>
+
+        <div class="col-12"><h2 class="h6 mt-2 mb-0">Timeline (must be in this order)</h2></div>
+        <div class="col-md-6">
+          <label class="form-label">1. Slot creation starts</label>
+          <input type="datetime-local" name="slot_creation_start" class="form-control" value="{{ dt_val('slot_creation_start') }}" required>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">2. Slot creation ends</label>
+          <input type="datetime-local" name="slot_creation_end" class="form-control" value="{{ dt_val('slot_creation_end') }}" required>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">3. Booking starts</label>
+          <input type="datetime-local" name="booking_start" class="form-control" value="{{ dt_val('booking_start') }}" required>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">4. Booking ends (also the cancellation deadline)</label>
+          <input type="datetime-local" name="booking_end" class="form-control" value="{{ dt_val('booking_end') }}" required>
+        </div>
+      </div>
+      <div class="mt-4">
+        <button type="submit" class="btn btn-primary">{{ 'Save changes' if exam else 'Create exam' }}</button>
+        <a href="{{ url_for('admin.exam_detail', exam_id=exam.id) if exam else url_for('admin.exams') }}" class="btn btn-link">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

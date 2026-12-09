@@ -1,0 +1,28 @@
+{# Bookings table, used on the bookings page and in search results. Needs `bookings`. #}
+{% from "macros.html" import status_badge %}
+<table class="table table-hover bg-white shadow-sm align-middle">
+  <thead class="table-light">
+    <tr><th>ID</th><th>Student</th><th>Exam</th><th>Slot</th><th>Examiner</th><th>Booked at</th><th>Status</th><th></th></tr>
+  </thead>
+  <tbody>
+    {% for b in bookings %}
+      <tr>
+        <td>{{ b.id }}</td>
+        <td>{{ b.student.name }}<br><small class="text-muted">{{ b.student.email }}</small></td>
+        <td>{{ b.exam.name }}</td>
+        <td>{{ b.slot.date|d }}<br><small>{{ b.slot.start_time|t }} to {{ b.slot.end_time|t }}</small></td>
+        <td>{{ b.slot.examiner.name }}</td>
+        <td><small>{{ b.booked_at|dt }}</small></td>
+        <td>{{ status_badge(b.status) }}
+          {% if b.evaluation %}<br><small>{{ '%g'|format(b.evaluation.total_marks) }} / {{ b.exam.max_marks }}</small>{% endif %}</td>
+        <td>
+          {% if b.status == 'Booked' %}
+            <a href="{{ url_for('admin.reschedule', booking_id=b.id) }}" class="btn btn-sm btn-outline-primary">Reschedule</a>
+          {% endif %}
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="8" class="text-muted">No bookings.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>

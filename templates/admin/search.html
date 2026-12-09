@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "macros.html" import status_badge %}
+{% block title %}Search{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-3">Search</h1>
+<form method="GET" class="d-flex gap-2 mb-4" style="max-width: 520px;">
+  <input type="search" name="q" class="form-control" placeholder="Student, examiner, exam or booking: name or ID" value="{{ q }}">
+  <button class="btn btn-primary">Search</button>
+</form>
+
+{% if results %}
+  <h2 class="h5">Students <span class="badge bg-secondary">{{ results.students|length }}</span></h2>
+  <ul class="list-group mb-4">
+    {% for u in results.students %}
+      <li class="list-group-item">#{{ u.id }} {{ u.name }} <small class="text-muted">{{ u.email }}</small></li>
+    {% else %}<li class="list-group-item text-muted">None</li>{% endfor %}
+  </ul>
+
+  <h2 class="h5">Examiners <span class="badge bg-secondary">{{ results.examiners|length }}</span></h2>
+  <ul class="list-group mb-4">
+    {% for u in results.examiners %}
+      <li class="list-group-item">#{{ u.id }} {{ u.name }} <small class="text-muted">{{ u.email }}</small>
+        {% if u.examiner_profile %}{{ status_badge(u.examiner_profile.status) }}{% endif %}</li>
+    {% else %}<li class="list-group-item text-muted">None</li>{% endfor %}
+  </ul>
+
+  <h2 class="h5">Exams <span class="badge bg-secondary">{{ results.exams|length }}</span></h2>
+  <ul class="list-group mb-4">
+    {% for e in results.exams %}
+      <li class="list-group-item"><a href="{{ url_for('admin.exam_detail', exam_id=e.id) }}">#{{ e.id }} {{ e.course.code }}: {{ e.name }}</a> {{ status_badge(e.status) }}</li>
+    {% else %}<li class="list-group-item text-muted">None</li>{% endfor %}
+  </ul>
+
+  <h2 class="h5">Bookings <span class="badge bg-secondary">{{ results.bookings|length }}</span></h2>
+  {% set bookings = results.bookings %}
+  {% include "admin/_bookings_table.html" %}
+{% elif q %}
+  <p class="text-muted">Nothing found.</p>
+{% endif %}
+{% endblock %}

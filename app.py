@@ -43,6 +43,15 @@ app.register_blueprint(admin)
 app.register_blueprint(examiner)
 app.register_blueprint(student)
 
+# --- Template filters ----------------------------------------------------------
+# Lets templates write {{ exam.booking_end | dt }} instead of calling strftime
+from routes.utils import format_date, format_datetime, format_time, input_datetime  # noqa: E402
+
+app.jinja_env.filters["dt"] = format_datetime
+app.jinja_env.filters["d"] = format_date
+app.jinja_env.filters["t"] = format_time
+app.jinja_env.filters["input_dt"] = input_datetime
+
 
 # --- Database setup ----------------------------------------------------------
 def seed_admin():

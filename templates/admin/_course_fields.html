@@ -1,0 +1,22 @@
+{# Course form fields, shared by "add" and "edit". Uses `form` (typed values) or `course`. #}
+{% set src = form if form else (course if course else {}) %}
+<div class="mb-2">
+  <label class="form-label">Code</label>
+  <input type="text" name="code" class="form-control" value="{{ src.code or '' }}" required>
+</div>
+<div class="mb-2">
+  <label class="form-label">Name</label>
+  <input type="text" name="name" class="form-control" value="{{ src.name or '' }}" required>
+</div>
+<div class="mb-2">
+  <label class="form-label">Description</label>
+  <textarea name="description" class="form-control" rows="2">{{ src.description or '' }}</textarea>
+</div>
+<div class="mb-3">
+  <label class="form-label">Status</label>
+  <select name="status" class="form-select">
+    {% for s in statuses %}
+      <option value="{{ s }}" {% if (src.status or 'Active') == s %}selected{% endif %}>{{ s }}</option>
+    {% endfor %}
+  </select>
+</div>

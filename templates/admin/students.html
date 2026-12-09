@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Students{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-3">Students</h1>
+<table class="table table-hover bg-white shadow-sm">
+  <thead class="table-light">
+    <tr><th>ID</th><th>Name</th><th>Email</th><th>Phone</th><th>Active bookings</th><th>Total bookings</th><th>Joined</th></tr>
+  </thead>
+  <tbody>
+    {% for user in students %}
+      <tr>
+        <td>{{ user.id }}</td>
+        <td>{{ user.name }}</td>
+        <td>{{ user.email }}</td>
+        <td>{{ user.phone or '' }}</td>
+        <td>{{ user.bookings|selectattr('status', 'equalto', 'Booked')|list|length }}</td>
+        <td><a href="{{ url_for('admin.search', q=user.name) }}">{{ user.bookings|length }}</a></td>
+        <td>{{ user.created_at|d }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="7" class="text-muted">No students yet.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

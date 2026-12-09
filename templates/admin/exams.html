@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "macros.html" import status_badge %}
+{% block title %}Exams{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Examinations</h1>
+  <a href="{{ url_for('admin.new_exam') }}" class="btn btn-primary">New exam</a>
+</div>
+
+<table class="table table-hover bg-white shadow-sm">
+  <thead class="table-light">
+    <tr><th>ID</th><th>Exam</th><th>Type</th><th>Slot creation</th><th>Booking</th><th>Examiners</th><th>Status</th></tr>
+  </thead>
+  <tbody>
+    {% for exam in exams %}
+      <tr>
+        <td>{{ exam.id }}</td>
+        <td><a href="{{ url_for('admin.exam_detail', exam_id=exam.id) }}">{{ exam.name }}</a>
+            <br><small class="text-muted">{{ exam.course.code }}, {{ exam.max_marks }} marks, {{ exam.duration_min }} min</small></td>
+        <td>{{ exam.exam_type }}</td>
+        <td><small>{{ exam.slot_creation_start|dt }}<br>to {{ exam.slot_creation_end|dt }}</small></td>
+        <td><small>{{ exam.booking_start|dt }}<br>to {{ exam.booking_end|dt }}</small></td>
+        <td>{{ exam.examiners|length }}</td>
+        <td>{{ status_badge(exam.status) }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="7" class="text-muted">No exams yet.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

@@ -23,6 +23,12 @@
           {% if current_user.is_authenticated %}
             {% if current_user.role == 'admin' %}
               <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.dashboard') }}">Dashboard</a></li>
+              <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.courses') }}">Courses</a></li>
+              <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.exams') }}">Exams</a></li>
+              <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.examiners') }}">Examiners</a></li>
+              <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.students') }}">Students</a></li>
+              <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.slots') }}">Slots</a></li>
+              <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.bookings') }}">Bookings</a></li>
             {% elif current_user.role == 'examiner' %}
               <li class="nav-item"><a class="nav-link" href="{{ url_for('examiner.dashboard') }}">Dashboard</a></li>
             {% elif current_user.role == 'student' %}
@@ -30,6 +36,14 @@
             {% endif %}
           {% endif %}
         </ul>
+
+        {% if current_user.is_authenticated and current_user.role == 'admin' %}
+          <!-- Plain GET form: search works without JavaScript -->
+          <form class="d-flex me-3" method="GET" action="{{ url_for('admin.search') }}">
+            <input class="form-control form-control-sm" type="search" name="q"
+                   placeholder="Search name or ID" value="{{ request.args.get('q', '') if request.endpoint == 'admin.search' else '' }}">
+          </form>
+        {% endif %}
 
         <!-- Right side: who is logged in, or login/register links -->
         <ul class="navbar-nav">

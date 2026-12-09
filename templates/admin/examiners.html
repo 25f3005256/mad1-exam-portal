@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% from "macros.html" import status_badge, post_button %}
+{% block title %}Examiners{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-3">Examiners</h1>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <table class="table table-hover bg-white shadow-sm">
+      <thead class="table-light">
+        <tr><th>ID</th><th>Name</th><th>Department</th><th>Exams</th><th>Status</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for user in examiners %}
+          {% set status = user.examiner_profile.status if user.examiner_profile else 'Pending' %}
+          <tr>
+            <td>{{ user.id }}</td>
+            <td>{{ user.name }}<br><small class="text-muted">{{ user.email }} {{ user.phone or '' }}</small></td>
+            <td>{{ user.examiner_profile.department if user.examiner_profile else '' }}</td>
+            <td>{{ user.assigned_exams|length }}</td>
+            <td>{{ status_badge(status) }}</td>
+            <td class="text-end text-nowrap">
+              {% if status != 'Approved' %}
+                {{ post_button(url_for('admin.set_examiner_status', user_id=user.id), 'Approve' if status == 'Pending' else 'Reactivate', 'success', 'status', 'Approved') }}
+              {% endif %}
+              {% if status != 'Deactivated' %}
+                {{ post_button(url_for('admin.set_examiner_status', user_id=user.id), 'Deactivate', 'outline-danger', 'status', 'Deactivated') }}
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" class="text-muted">No examiners yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Add examiner (created already approved) -->
+  <div class="col-lg-4">
+    <div class="card shadow-sm">
+      <div class="card-header fw-semibold">Add examiner</div>
+      <div class="card-body">
+        <form method="POST">
+          <input name="name" class="form-control mb-2" placeholder="Full name" value="{{ form.get('name', '') }}" required>
+          <input name="email" type="email" class="form-control mb-2" placeholder="Email" value="{{ form.get('email', '') }}" required>
+          <input name="phone" class="form-control mb-2" placeholder="Phone (optional)" value="{{ form.get('phone', '') }}">
+          <input name="department" class="form-control mb-2" placeholder="Department" value="{{ form.get('department', '') }}" required>
+          <input name="contact" class="form-control mb-2" placeholder="Contact (optional)" value="{{ form.get('contact', '') }}">
+          <input name="password" type="password" minlength="6" class="form-control mb-3" placeholder="Initial password" required>
+          <button class="btn btn-primary w-100">Add examiner</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

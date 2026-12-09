@@ -1,7 +1,60 @@
 {% extends "base.html" %}
+{% from "macros.html" import status_badge, post_button %}
 {% block title %}Admin Dashboard{% endblock %}
 
 {% block content %}
-<h1 class="h3">Admin Dashboard</h1>
-<p class="text-muted">Welcome, {{ current_user.name }}. Management pages are added in the next milestone.</p>
+<h1 class="h3 mb-4">Admin Dashboard</h1>
+
+<!-- Totals -->
+<div class="row g-3 mb-4">
+  {% for label, value in totals.items() %}
+    <div class="col-6 col-md-4 col-lg-2">
+      <div class="card stat-card text-center shadow-sm">
+        <div class="card-body">
+          <div class="display-6">{{ value }}</div>
+          <div class="text-muted">{{ label }}</div>
+        </div>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+
+<div class="row g-4">
+  <!-- Examiners waiting for approval -->
+  <div class="col-lg-6">
+    <div class="card shadow-sm">
+      <div class="card-header fw-semibold">Examiners awaiting approval</div>
+      <ul class="list-group list-group-flush">
+        {% for profile in pending %}
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <span>{{ profile.user.name }} <small class="text-muted">({{ profile.user.email }}, {{ profile.department }})</small></span>
+            {{ post_button(url_for('admin.set_examiner_status', user_id=profile.user_id), 'Approve', 'success', 'status', 'Approved') }}
+          </li>
+        {% else %}
+          <li class="list-group-item text-muted">No pending examiners.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  <!-- Latest exams -->
+  <div class="col-lg-6">
+    <div class="card shadow-sm">
+      <div class="card-header fw-semibold d-flex justify-content-between">
+        Latest exams
+        <a href="{{ url_for('admin.new_exam') }}" class="btn btn-sm btn-primary">New exam</a>
+      </div>
+      <ul class="list-group list-group-flush">
+        {% for exam in recent_exams %}
+          <li class="list-group-item d-flex justify-content-between">
+            <a href="{{ url_for('admin.exam_detail', exam_id=exam.id) }}">{{ exam.course.code }}: {{ exam.name }}</a>
+            {{ status_badge(exam.status) }}
+          </li>
+        {% else %}
+          <li class="list-group-item text-muted">No exams yet.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
 {% endblock %}
