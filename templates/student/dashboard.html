@@ -1,7 +1,97 @@
 {% extends "base.html" %}
+{% from "macros.html" import status_badge, post_button %}
 {% block title %}Student Dashboard{% endblock %}
 
 {% block content %}
-<h1 class="h3">Student Dashboard</h1>
-<p class="text-muted">Welcome, {{ current_user.name }}. Your exams and bookings will appear here.</p>
+<h1 class="h3 mb-4">Welcome, {{ current_user.name }}</h1>
+
+<div class="row g-3 mb-4">
+  {% for label, value in stats.items() %}
+    <div class="col-6 col-lg-3">
+      <div class="card stat-card text-center shadow-sm">
+        <div class="card-body">
+          <div class="display-6">{{ value }}</div>
+          <div class="text-muted">{{ label }}</div>
+        </div>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+
+<div class="row g-4">
+  <!-- My booked slots -->
+  <div class="col-lg-7">
+    <div class="card shadow-sm">
+      <div class="card-header fw-semibold">My booked slots</div>
+      <ul class="list-group list-group-flush">
+        {% for b in booked %}
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <span>
+              <strong>{{ b.exam.name }}</strong> <small class="text-muted">{{ b.exam.course.code }}</small><br>
+              <small>{{ b.slot.date|d }}, {{ b.slot.start_time|t }} to {{ b.slot.end_time|t }} with {{ b.slot.examiner.name }}
+                {% if b.slot.date >= today %}<span class="badge bg-info">Upcoming</span>{% endif %}</small>
+            </span>
+            {% if can_cancel(b) %}
+              {{ post_button(url_for('student.cancel', booking_id=b.id), 'Cancel') }}
+            {% else %}
+              <small class="text-muted">Cancellation closed</small>
+            {% endif %}
+          </li>
+        {% else %}
+          <li class="list-group-item text-muted">No active bookings.</li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <!-- Published results (rule 7) -->
+    <div class="card shadow-sm mt-4">
+      <div class="card-header fw-semibold">Published results</div>
+      <ul class="list-group list-group-flush">
+        {% for b in results %}
+          <li class="list-group-item">
+            <div class="d-flex justify-content-between">
+              <strong>{{ b.exam.name }}</strong>
+              <span class="fw-semibold">{{ '%g'|format(b.evaluation.total_marks) }} / {{ b.exam.max_marks }}</span>
+            </div>
+            {% if b.evaluation.remarks %}<small class="text-muted">Remarks: {{ b.evaluation.remarks }}</small>{% endif %}
+          </li>
+        {% else %}
+          <li class="list-group-item text-muted">No results published yet.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <!-- Exams open for booking now -->
+    <div class="card shadow-sm">
+      <div class="card-header fw-semibold">Available exams (booking open)</div>
+      <ul class="list-group list-group-flush">
+        {% for e in available %}
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <span>{{ e.course.code }}: {{ e.name }}<br><small class="text-muted">Book by {{ e.booking_end|dt }}</small></span>
+            <a href="{{ url_for('student.exam_detail', exam_id=e.id) }}" class="btn btn-sm btn-primary">View slots</a>
+          </li>
+        {% else %}
+          <li class="list-group-item text-muted">No exams open for booking right now.</li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <!-- Booking opens later -->
+    <div class="card shadow-sm mt-4">
+      <div class="card-header fw-semibold">Upcoming exams</div>
+      <ul class="list-group list-group-flush">
+        {% for e in upcoming %}
+          <li class="list-group-item">
+            {{ e.course.code }}: {{ e.name }} <small class="text-muted">({{ e.exam_type }})</small><br>
+            <small class="text-muted">Booking opens {{ e.booking_start|dt }}</small>
+          </li>
+        {% else %}
+          <li class="list-group-item text-muted">Nothing scheduled yet.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
 {% endblock %}

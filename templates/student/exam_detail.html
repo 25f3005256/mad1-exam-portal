@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% from "macros.html" import status_badge, post_button %}
+{% block title %}{{ exam.name }}{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-1">{{ exam.name }} {{ status_badge(exam.status) }}</h1>
+<p class="text-muted">{{ exam.course.code }}: {{ exam.course.name }} · {{ exam.exam_type }} ·
+  {{ exam.duration_min }} min · {{ exam.max_marks }} marks</p>
+
+<!-- Booking status message -->
+{% if booking %}
+  <div class="alert alert-primary d-flex justify-content-between align-items-center">
+    <span>You are booked for {{ booking.slot.date|d }}, {{ booking.slot.start_time|t }} to {{ booking.slot.end_time|t }}
+      with {{ booking.slot.examiner.name }}.</span>
+    {% if can_cancel(booking) %}
+      {{ post_button(url_for('student.cancel', booking_id=booking.id), 'Cancel booking') }}
+    {% endif %}
+  </div>
+{% elif already %}
+  <div class="alert alert-success">You have already taken this exam.</div>
+{% elif is_open %}
+  <div class="alert alert-success">Booking is open until {{ exam.booking_end|dt }}. Pick a slot below.</div>
+{% else %}
+  <div class="alert alert-secondary">Booking is not open. Booking window: {{ exam.booking_start|dt }} to {{ exam.booking_end|dt }}.</div>
+{% endif %}
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <table class="table bg-white shadow-sm align-middle">
+      <thead class="table-light">
+        <tr><th>Date</th><th>Time</th><th>Examiner</th><th>Seats left</th><th>Status</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for s in slots %}
+          <tr>
+            <td>{{ s.date|d }}</td>
+            <td>{{ s.start_time|t }} to {{ s.end_time|t }}</td>
+            <td>{{ s.examiner.name }}</td>
+            <td>{{ s.available_seats }} / {{ s.capacity }}</td>
+            <td>{{ status_badge(s.status) }}</td>
+            <td class="text-end">
+              {% if booking and booking.slot_id == s.id %}
+                <span class="badge bg-primary">Your slot</span>
+              {% elif is_open and not already and s.status == 'Available' and s.available_seats > 0 %}
+                {{ post_button(url_for('student.book', slot_id=s.id), 'Book', 'primary') }}
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" class="text-muted">No slots yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card shadow-sm">
+      <div class="card-header fw-semibold">How you will be marked</div>
+      <ul class="list-group list-group-flush">
+        {% for r in exam.rubrics %}
+          <li class="list-group-item d-flex justify-content-between">
+            <span>{{ r.criterion }}<br><small class="text-muted">{{ r.description }}</small></span>
+            <span>{{ '%g'|format(r.max_marks) }}</span>
+          </li>
+        {% else %}
+          <li class="list-group-item text-muted">Rubric not published yet.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+<a href="{{ url_for('student.exams') }}">&larr; All exams</a>
+{% endblock %}
