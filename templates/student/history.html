@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "macros.html" import status_badge %}
+{% block title %}Booking history{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-3">Booking history</h1>
+<table class="table table-hover bg-white shadow-sm align-middle">
+  <thead class="table-light">
+    <tr><th>Booked at</th><th>Exam</th><th>Slot</th><th>Examiner</th><th>Status</th><th>Marks</th></tr>
+  </thead>
+  <tbody>
+    {% for b in bookings %}
+      <tr>
+        <td><small>{{ b.booked_at|dt }}</small></td>
+        <td>{{ b.exam.name }}<br><small class="text-muted">{{ b.exam.course.code }} · {{ b.exam.exam_type }}</small></td>
+        <td>{{ b.slot.date|d }}<br><small>{{ b.slot.start_time|t }} to {{ b.slot.end_time|t }}</small></td>
+        <td>{{ b.slot.examiner.name }}</td>
+        <td>{{ status_badge(b.status) }}</td>
+        <td>
+          {% if b.evaluation and results_visible(b.exam) %}
+            <a href="{{ url_for('student.results') }}#booking-{{ b.id }}">{{ '%g'|format(b.evaluation.total_marks) }} / {{ b.exam.max_marks }}</a>
+          {% elif b.evaluation %}
+            <small class="text-muted">Awaiting publication</small>
+          {% endif %}
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="6" class="text-muted">You have not booked anything yet.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

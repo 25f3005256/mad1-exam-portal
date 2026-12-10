@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}My results{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-3">My results</h1>
+
+{% for b in published %}
+  <div class="card shadow-sm mb-3" id="booking-{{ b.id }}">
+    <div class="card-header d-flex justify-content-between">
+      <span class="fw-semibold">{{ b.exam.name }} <small class="text-muted fw-normal">{{ b.exam.course.code }} · {{ b.exam.exam_type }}</small></span>
+      <span class="fw-semibold">{{ '%g'|format(b.evaluation.total_marks) }} / {{ b.exam.max_marks }}</span>
+    </div>
+    <!-- Per-rubric breakdown -->
+    <table class="table mb-0">
+      <thead class="table-light"><tr><th>Criterion</th><th class="text-end">Marks</th></tr></thead>
+      <tbody>
+        {% for score in b.evaluation.scores %}
+          <tr>
+            <td>{{ score.rubric.criterion }}</td>
+            <td class="text-end">{{ '%g'|format(score.marks) }} / {{ '%g'|format(score.rubric.max_marks) }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <div class="card-body">
+      <strong>Remarks:</strong> {{ b.evaluation.remarks or 'None' }}<br>
+      <small class="text-muted">Evaluated by {{ b.slot.examiner.name }} on {{ b.evaluation.evaluated_at|dt }}</small>
+    </div>
+  </div>
+{% else %}
+  <p class="text-muted">No results have been published yet.</p>
+{% endfor %}
+
+{% if waiting %}
+  <h2 class="h5 mt-4">Evaluated, waiting for publication</h2>
+  <ul class="list-group">
+    {% for b in waiting %}
+      <li class="list-group-item">{{ b.exam.name }}: results appear when the admin marks the exam Completed.</li>
+    {% endfor %}
+  </ul>
+{% endif %}
+{% endblock %}

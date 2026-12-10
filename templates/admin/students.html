@@ -15,7 +15,7 @@
         <td>{{ user.email }}</td>
         <td>{{ user.phone or '' }}</td>
         <td>{{ user.bookings|selectattr('status', 'equalto', 'Booked')|list|length }}</td>
-        <td><a href="{{ url_for('admin.search', q=user.name) }}">{{ user.bookings|length }}</a></td>
+        <td><a href="{{ url_for('admin.history', student_id=user.id) }}">{{ user.bookings|length }}</a></td>
         <td>{{ user.created_at|d }}</td>
       </tr>
     {% else %}

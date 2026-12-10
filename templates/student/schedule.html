@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "macros.html" import post_button %}
+{% block title %}My schedule{% endblock %}
+
+{% macro schedule_table(rows, empty) %}
+  <table class="table bg-white shadow-sm align-middle">
+    <thead class="table-light">
+      <tr><th>Date</th><th>Time</th><th>Exam</th><th>Examiner</th><th>Duration</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for b in rows %}
+        <tr>
+          <td class="fw-semibold">{{ b.slot.date|d }}</td>
+          <td>{{ b.slot.start_time|t }} to {{ b.slot.end_time|t }}</td>
+          <td>{{ b.exam.name }} <small class="text-muted">{{ b.exam.course.code }}</small></td>
+          <td>{{ b.slot.examiner.name }}</td>
+          <td>{{ b.exam.duration_min }} min</td>
+          <td class="text-end">
+            {% if can_cancel(b) %}{{ post_button(url_for('student.cancel', booking_id=b.id), 'Cancel') }}{% endif %}
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6" class="text-muted">{{ empty }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% endmacro %}
+
+{% block content %}
+<h1 class="h3 mb-3">My schedule</h1>
+<h2 class="h5">Upcoming</h2>
+{{ schedule_table(upcoming, 'No upcoming exams. Browse exams to book a slot.') }}
+
+{% if past %}
+  <h2 class="h5 mt-4">Past, awaiting evaluation</h2>
+  {{ schedule_table(past, '') }}
+{% endif %}
+{% endblock %}

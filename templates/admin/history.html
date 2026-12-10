@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% from "macros.html" import status_badge %}
+{% block title %}History{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-3">Booking and evaluation history</h1>
+
+<!-- Filters (plain GET form) -->
+<form method="GET" class="row g-2 mb-3">
+  <div class="col-md-4">
+    <select name="student_id" class="form-select">
+      <option value="">All students</option>
+      {% for u in students %}
+        <option value="{{ u.id }}" {% if student_id == u.id %}selected{% endif %}>{{ u.name }} (#{{ u.id }})</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-4">
+    <select name="exam_id" class="form-select">
+      <option value="">All exams</option>
+      {% for e in exams %}
+        <option value="{{ e.id }}" {% if exam_id == e.id %}selected{% endif %}>{{ e.course.code }}: {{ e.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-2">
+    <select name="status" class="form-select">
+      <option value="">All statuses</option>
+      {% for s in ['Booked', 'Cancelled', 'Completed'] %}
+        <option value="{{ s }}" {% if status == s %}selected{% endif %}>{{ s }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-2 d-flex gap-2">
+    <button class="btn btn-primary flex-grow-1">Filter</button>
+    <a href="{{ url_for('admin.history') }}" class="btn btn-outline-secondary">Clear</a>
+  </div>
+</form>
+
+<table class="table table-hover bg-white shadow-sm align-middle">
+  <thead class="table-light">
+    <tr><th>#</th><th>Booked at</th><th>Student</th><th>Exam</th><th>Slot / examiner</th><th>Status</th><th>Evaluation</th></tr>
+  </thead>
+  <tbody>
+    {% for b in bookings %}
+      <tr>
+        <td>{{ b.id }}</td>
+        <td><small>{{ b.booked_at|dt }}</small></td>
+        <td>{{ b.student.name }}</td>
+        <td>{{ b.exam.name }} {{ status_badge(b.exam.status) }}</td>
+        <td><small>{{ b.slot.date|d }} {{ b.slot.start_time|t }}<br>{{ b.slot.examiner.name }}</small></td>
+        <td>{{ status_badge(b.status) }}</td>
+        <td>
+          {% if b.evaluation %}
+            <strong>{{ '%g'|format(b.evaluation.total_marks) }} / {{ b.exam.max_marks }}</strong>
+            <small class="d-block text-muted">
+              {% for sc in b.evaluation.scores %}{{ sc.rubric.criterion }} {{ '%g'|format(sc.marks) }}{{ ', ' if not loop.last }}{% endfor %}
+            </small>
+            <small class="d-block">{{ b.evaluation.remarks }}</small>
+            <small class="text-muted">{{ b.evaluation.evaluated_at|dt }}</small>
+          {% endif %}
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="7" class="text-muted">No bookings match.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

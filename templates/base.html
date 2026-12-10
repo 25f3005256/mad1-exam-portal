@@ -29,6 +29,7 @@
               <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.students') }}">Students</a></li>
               <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.slots') }}">Slots</a></li>
               <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.bookings') }}">Bookings</a></li>
+              <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.history') }}">History</a></li>
             {% elif current_user.role == 'examiner' %}
               <li class="nav-item"><a class="nav-link" href="{{ url_for('examiner.dashboard') }}">Dashboard</a></li>
               <li class="nav-item"><a class="nav-link" href="{{ url_for('examiner.slots') }}">My Slots</a></li>
@@ -36,6 +37,9 @@
             {% elif current_user.role == 'student' %}
               <li class="nav-item"><a class="nav-link" href="{{ url_for('student.dashboard') }}">Dashboard</a></li>
               <li class="nav-item"><a class="nav-link" href="{{ url_for('student.exams') }}">Exams</a></li>
+              <li class="nav-item"><a class="nav-link" href="{{ url_for('student.schedule') }}">Schedule</a></li>
+              <li class="nav-item"><a class="nav-link" href="{{ url_for('student.results') }}">Results</a></li>
+              <li class="nav-item"><a class="nav-link" href="{{ url_for('student.history') }}">History</a></li>
               <li class="nav-item"><a class="nav-link" href="{{ url_for('student.profile') }}">Profile</a></li>
             {% endif %}
           {% endif %}

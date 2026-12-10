@@ -155,6 +155,41 @@ def cancel(booking_id):
 
 
 # ---------------------------------------------------------------------------
+# History, schedule and results
+# ---------------------------------------------------------------------------
+@student.route("/history")
+@role_required("student")
+def history():
+    """Every booking I ever made, in every status (nothing is deleted, rule 9)."""
+    bookings = sorted(current_user.bookings, key=lambda b: b.booked_at, reverse=True)
+    return render_template("student/history.html", bookings=bookings,
+                           results_visible=services.results_visible)
+
+
+@student.route("/schedule")
+@role_required("student")
+def schedule():
+    """My active bookings in date order, split into upcoming and past."""
+    active = sorted([b for b in current_user.bookings if b.status == "Booked"],
+                    key=lambda b: (b.slot.date, b.slot.start_time))
+    today = date.today()
+    upcoming = [b for b in active if b.slot.date >= today]
+    past = [b for b in active if b.slot.date < today]
+    return render_template("student/schedule.html", upcoming=upcoming, past=past,
+                           can_cancel=can_cancel)
+
+
+@student.route("/results")
+@role_required("student")
+def results():
+    """Evaluated bookings. Marks are shown only when the exam is Completed (rule 7)."""
+    evaluated = [b for b in current_user.bookings if b.status == "Completed" and b.evaluation]
+    published = [b for b in evaluated if services.results_visible(b.exam)]
+    waiting = [b for b in evaluated if not services.results_visible(b.exam)]
+    return render_template("student/results.html", published=published, waiting=waiting)
+
+
+# ---------------------------------------------------------------------------
 # Profile
 # ---------------------------------------------------------------------------
 @student.route("/profile", methods=["GET", "POST"])

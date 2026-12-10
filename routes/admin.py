@@ -520,6 +520,27 @@ def reschedule(booking_id):
     return render_template("admin/reschedule.html", booking=booking, options=options)
 
 
+@admin.route("/history")
+@role_required("admin")
+def history():
+    """Full booking history (every status), filterable by student, exam and status."""
+    student_id = parse_int(request.args.get("student_id"))
+    exam_id = parse_int(request.args.get("exam_id"))
+    status = request.args.get("status", "")
+    query = Booking.query
+    if student_id:
+        query = query.filter_by(student_id=student_id)
+    if exam_id:
+        query = query.filter_by(exam_id=exam_id)
+    if status:
+        query = query.filter_by(status=status)
+    rows = query.order_by(Booking.booked_at.desc()).all()
+    return render_template("admin/history.html", bookings=rows, student_id=student_id,
+                           exam_id=exam_id, status=status,
+                           students=User.query.filter_by(role="student").order_by(User.name).all(),
+                           exams=Examination.query.order_by(Examination.name).all())
+
+
 # ===========================================================================
 # Search
 # ===========================================================================
