@@ -3,7 +3,11 @@
 {% block title %}History{% endblock %}
 
 {% block content %}
-<h1 class="h3 mb-3">Booking and evaluation history</h1>
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <h1 class="h3 mb-0">Booking and evaluation history</h1>
+  <!-- Same filters as the table below, passed on to the CSV route -->
+  <a href="{{ url_for('admin.history_csv', **request.args) }}" class="btn btn-outline-primary">Download CSV</a>
+</div>
 
 <!-- Filters (plain GET form) -->
 <form method="GET" class="row g-2 mb-3">

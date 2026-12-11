@@ -75,14 +75,18 @@ def dashboard():
     # Rule 7: results only for exams the admin has marked Completed
     results = [b for b in mine if b.status == "Completed" and services.results_visible(b.exam)]
 
+    # Every slot I could book right now, earliest first
+    slots = sorted([s for e in available for s in open_slots(e)],
+                   key=lambda s: (s.date, s.start_time))
+
     stats = {
         "Available exams": len(available),
-        "Available slots": sum(len(open_slots(e)) for e in available),
+        "Available slots": len(slots),
         "Booked slots": len(booked),
         "Published results": len(results),
     }
     return render_template("student/dashboard.html", stats=stats, available=available,
-                           upcoming=upcoming, booked=booked, results=results,
+                           slots=slots, upcoming=upcoming, booked=booked, results=results,
                            can_cancel=can_cancel, today=date.today())
 
 

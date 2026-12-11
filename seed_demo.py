@@ -130,6 +130,7 @@ def seed():
                          [asha], [("Theory", 50), ("Application", 50)], duration=20)
     quiz_slot = add_slot(mad1_quiz, asha, TODAY - 14 * DAY, 15, 2)
     done = add_booking(arjun, quiz_slot, status="Completed")
+    quiz_slot.status = "Completed"  # booking closed and its only student was evaluated
 
     db.session.flush()  # give every row its id before linking the evaluation
     theory, application = mad1_quiz.rubrics

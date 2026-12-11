@@ -11,6 +11,8 @@ All checks run BEFORE anything is modified, so a failure never leaves half-done 
 """
 from datetime import datetime
 
+from sqlalchemy import case, update
+
 from models import Booking, Evaluation, RubricScore, Slot, db
 
 
@@ -62,17 +64,40 @@ def _has_clash(examiner, date, start_time, end_time, ignore_slot=None):
 
 
 def _take_seat(slot):
-    """One seat less; the slot becomes Full when no seats are left (rule 3)."""
-    slot.available_seats -= 1
-    if slot.available_seats == 0:
-        slot.status = "Full"
+    """
+    One seat less; the slot becomes Full when no seats are left (rule 3).
+
+    Done as ONE conditional UPDATE in the database instead of reading the seats in
+    Python and writing them back. If two students try to take the last seat at the
+    same moment, the database runs the two UPDATEs one after the other: the first
+    one finds a seat, the second one finds 0 seats, matches no row, and fails.
+    Inside SET, `available_seats` still means the value BEFORE this update.
+    Returns True if a seat was taken, False if the slot was already full.
+    """
+    try:
+        taken = db.session.execute(
+            update(Slot)
+            .where(Slot.id == slot.id, Slot.status == "Available", Slot.available_seats > 0)
+            .values(available_seats=Slot.available_seats - 1,
+                    status=case((Slot.available_seats == 1, "Full"), else_=Slot.status))
+            .execution_options(synchronize_session=False)
+        ).rowcount
+    except Exception:  # e.g. the database stayed locked by another writer
+        return False
+    db.session.refresh(slot, ["available_seats", "status"])  # load the new values
+    return taken == 1
 
 
 def _free_seat(slot):
-    """One seat more; a Full slot becomes Available again (rules 5 and 8)."""
-    slot.available_seats += 1
-    if slot.status == "Full":
-        slot.status = "Available"
+    """One seat more; a Full slot becomes Available again (rules 5 and 8). Same atomic UPDATE."""
+    db.session.execute(
+        update(Slot)
+        .where(Slot.id == slot.id, Slot.available_seats < Slot.capacity)
+        .values(available_seats=Slot.available_seats + 1,
+                status=case((Slot.status == "Full", "Available"), else_=Slot.status))
+        .execution_options(synchronize_session=False)
+    )
+    db.session.refresh(slot, ["available_seats", "status"])
 
 
 # ---------------------------------------------------------------------------
@@ -185,7 +210,9 @@ def book_slot(student, slot):
     booking = Booking(student_id=student.id, slot_id=slot.id, exam_id=exam.id,
                       status="Booked")
     db.session.add(booking)
-    _take_seat(slot)
+    if not _take_seat(slot):  # someone else took the last seat a moment ago
+        db.session.rollback()  # also drops the booking added above
+        return None, "Sorry, this slot just filled up. Please pick another slot."
     error = _save()
     return (None, error) if error else (booking, None)
 
@@ -242,8 +269,21 @@ def evaluate_booking(booking, examiner, marks, remarks):
         evaluation.scores.append(RubricScore(rubric_id=rubric_id, marks=value))
     db.session.add(evaluation)
     booking.status = "Completed"
+    _complete_slot_if_done(booking.slot)
     error = _save()
     return (None, error) if error else (evaluation, None)
+
+
+def _complete_slot_if_done(slot):
+    """
+    Mark the slot Completed once its session is over: booking has closed for the exam
+    (so no one else can join) and nobody in the slot is still waiting to be evaluated.
+    """
+    if booking_open(slot.exam):
+        return  # students may still book the free seats
+    if any(b.status == "Booked" for b in slot.bookings):
+        return  # someone still needs marks
+    slot.status = "Completed"
 
 
 # ---------------------------------------------------------------------------
@@ -260,8 +300,10 @@ def reschedule_booking(booking, new_slot):
     if new_slot.status != "Available" or new_slot.available_seats <= 0:
         return False, "The new slot is full or not available."
 
-    _free_seat(booking.slot)  # old slot gets its seat back
-    _take_seat(new_slot)      # new slot loses one
+    _free_seat(booking.slot)       # old slot gets its seat back
+    if not _take_seat(new_slot):   # new slot loses one, unless it just filled up
+        db.session.rollback()      # also undoes the freed seat above
+        return False, "The new slot just filled up. Please pick another slot."
     booking.slot = new_slot
     error = _save()
     return (False, error) if error else (True, None)
@@ -270,6 +312,8 @@ def reschedule_booking(booking, new_slot):
 def change_slot_examiner(slot, new_examiner):
     if slot.status == "Cancelled":
         return False, "This slot has been removed."
+    if slot.status == "Completed":
+        return False, "This slot's session is already completed."
     if not _is_approved_examiner(new_examiner):
         return False, "The new examiner must be an approved examiner."
     if new_examiner.id == slot.examiner_id:

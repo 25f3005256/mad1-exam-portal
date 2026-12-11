@@ -31,7 +31,7 @@
         <td>{{ s.available_seats }} / {{ s.capacity }}</td>
         <td>{{ status_badge(s.status) }}</td>
         <td>
-          {% if s.status == 'Cancelled' %}
+          {% if s.status in ['Cancelled', 'Completed'] %}
             {{ s.examiner.name }}
           {% else %}
             <!-- Change examiner: only approved examiners assigned to this exam -->

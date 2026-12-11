@@ -1,15 +1,19 @@
 """
 Admin blueprint: dashboard, courses, exams (with timeline, status, examiners and
-rubrics), examiners, students, slots, bookings and search.
+rubrics), examiners, students, slots, bookings, history, reports, CSV exports
+and search.
 
 Every route is protected by @role_required("admin").
 Slot and booking changes go through services.py so the business rules stay in one place.
 """
-from flask import Blueprint, flash, redirect, render_template, request, url_for
+import csv
+import io
+
+from flask import Blueprint, Response, flash, redirect, render_template, request, url_for
 from sqlalchemy import or_
 
 import services
-from models import (COURSE_STATUSES, EXAM_TYPES, Booking, Course, Examination,
+from models import (BOOKING_STATUSES, COURSE_STATUSES, EXAM_TYPES, Booking, Course, Examination,
                     ExaminerProfile, Rubric, Slot, User, db)
 from routes.auth import validate_registration
 from routes.utils import parse_datetime, parse_float, parse_int, role_required
@@ -520,13 +524,12 @@ def reschedule(booking_id):
     return render_template("admin/reschedule.html", booking=booking, options=options)
 
 
-@admin.route("/history")
-@role_required("admin")
-def history():
-    """Full booking history (every status), filterable by student, exam and status."""
-    student_id = parse_int(request.args.get("student_id"))
-    exam_id = parse_int(request.args.get("exam_id"))
-    status = request.args.get("status", "")
+def history_query(args):
+    """Bookings filtered by the ?student_id= &exam_id= &status= values (newest first).
+    Shared by the history page and its CSV download, so both show the same rows."""
+    student_id = parse_int(args.get("student_id"))
+    exam_id = parse_int(args.get("exam_id"))
+    status = args.get("status", "")
     query = Booking.query
     if student_id:
         query = query.filter_by(student_id=student_id)
@@ -535,10 +538,144 @@ def history():
     if status:
         query = query.filter_by(status=status)
     rows = query.order_by(Booking.booked_at.desc()).all()
+    return rows, student_id, exam_id, status
+
+
+@admin.route("/history")
+@role_required("admin")
+def history():
+    """Full booking history (every status), filterable by student, exam and status."""
+    rows, student_id, exam_id, status = history_query(request.args)
     return render_template("admin/history.html", bookings=rows, student_id=student_id,
                            exam_id=exam_id, status=status,
                            students=User.query.filter_by(role="student").order_by(User.name).all(),
                            exams=Examination.query.order_by(Examination.name).all())
+
+
+# ===========================================================================
+# Reports (read-only numbers; bars are plain Bootstrap progress bars, no JS)
+# ===========================================================================
+def percent(part, whole):
+    """part as a whole-number percentage of whole (0 when whole is 0)."""
+    return round(part * 100 / whole) if whole else 0
+
+
+def exam_report(exam):
+    """All the numbers shown for one exam on the reports page."""
+    counts = {s: sum(1 for b in exam.bookings if b.status == s) for s in BOOKING_STATUSES}
+
+    # Seat use: cancelled slots don't count
+    live_slots = [s for s in exam.slots if s.status != "Cancelled"]
+    capacity = sum(s.capacity for s in live_slots)
+    taken = sum(s.capacity - s.available_seats for s in live_slots)
+
+    totals = [b.evaluation.total_marks for b in exam.bookings if b.evaluation]
+    report = {
+        "exam": exam, "counts": counts, "slots": len(live_slots),
+        "capacity": capacity, "taken": taken, "fill": percent(taken, capacity),
+        "evaluated": len(totals), "average": None, "highest": None, "lowest": None,
+        "bands": [], "rubrics": [],
+    }
+    if not totals:
+        return report
+
+    report["average"] = sum(totals) / len(totals)
+    report["highest"], report["lowest"] = max(totals), min(totals)
+
+    # Score spread: five bands of 20% of the exam's max marks (a full score goes in the top band)
+    bands = [0] * 5
+    for total in totals:
+        bands[min(int(total * 5 / exam.max_marks), 4)] += 1
+    report["bands"] = [(f"{i * 20}-{i * 20 + 20}%", n, percent(n, len(totals)))
+                       for i, n in enumerate(bands)]
+
+    # Average marks per rubric, also as a % of that rubric's max marks
+    for rubric in exam.rubrics:
+        marks = [sc.marks for sc in rubric.scores]
+        avg = sum(marks) / len(marks) if marks else 0
+        report["rubrics"].append((rubric, avg, percent(avg, rubric.max_marks)))
+    return report
+
+
+@admin.route("/reports")
+@role_required("admin")
+def reports():
+    """Booking, seat and score summary for every exam that has left Draft."""
+    exams = (Examination.query.filter(Examination.status != "Draft")
+             .order_by(Examination.id.desc()).all())
+    return render_template("admin/reports.html", reports=[exam_report(e) for e in exams])
+
+
+# ===========================================================================
+# CSV downloads
+# ===========================================================================
+def csv_cell(value):
+    """
+    Text starting with = + - @ would run as a formula when the file is opened in
+    Excel ("CSV injection"), so such text gets a leading apostrophe. Numbers stay as they are.
+    """
+    if isinstance(value, str) and value[:1] in ("=", "+", "-", "@"):
+        return "'" + value
+    return value
+
+
+def csv_response(filename, header, rows):
+    """Build a CSV file in memory and send it as a download."""
+    out = io.StringIO()
+    out.write("\ufeff")  # byte-order mark: Excel then reads names with accents correctly
+    writer = csv.writer(out)
+    writer.writerow(header)
+    for row in rows:
+        writer.writerow([csv_cell(v) for v in row])
+    return Response(out.getvalue(), mimetype="text/csv",
+                    headers={"Content-Disposition": f'attachment; filename="{filename}"'})
+
+
+def marks_text(value):
+    return f"{value:g}"  # 44.0 -> 44, 7.5 -> 7.5
+
+
+@admin.route("/exams/<int:exam_id>/results.csv")
+@role_required("admin")
+def exam_results_csv(exam_id):
+    """One row per evaluated student, with a column for every rubric."""
+    exam = db.get_or_404(Examination, exam_id)
+    header = (["Booking ID", "Student ID", "Student", "Email", "Slot date", "Start",
+               "Examiner"]
+              + [f"{r.criterion} (/{marks_text(r.max_marks)})" for r in exam.rubrics]
+              + ["Total", "Max marks", "Remarks", "Evaluated at"])
+    done = sorted((b for b in exam.bookings if b.evaluation), key=lambda b: b.student.name)
+    rows = []
+    for b in done:
+        ev = b.evaluation
+        by_rubric = {sc.rubric_id: sc.marks for sc in ev.scores}
+        rows.append([b.id, b.student.id, b.student.name, b.student.email,
+                     b.slot.date.isoformat(), b.slot.start_time.strftime("%H:%M"),
+                     b.slot.examiner.name]
+                    + [marks_text(by_rubric[r.id]) if r.id in by_rubric else ""
+                       for r in exam.rubrics]
+                    + [marks_text(ev.total_marks), exam.max_marks, ev.remarks or "",
+                       ev.evaluated_at.strftime("%Y-%m-%d %H:%M")])
+    return csv_response(f"exam_{exam.id}_results.csv", header, rows)
+
+
+@admin.route("/history.csv")
+@role_required("admin")
+def history_csv():
+    """The history page's rows (same filters) as a CSV file."""
+    rows, _, _, _ = history_query(request.args)
+    header = ["Booking ID", "Booked at", "Student ID", "Student", "Course", "Exam",
+              "Slot date", "Start", "Examiner", "Status", "Total", "Max marks", "Remarks"]
+    data = []
+    for b in rows:
+        ev = b.evaluation
+        data.append([b.id, b.booked_at.strftime("%Y-%m-%d %H:%M"), b.student.id,
+                     b.student.name, b.exam.course.code, b.exam.name,
+                     b.slot.date.isoformat(), b.slot.start_time.strftime("%H:%M"),
+                     b.slot.examiner.name, b.status,
+                     marks_text(ev.total_marks) if ev else "",
+                     b.exam.max_marks, (ev.remarks or "") if ev else ""])
+    return csv_response("booking_history.csv", header, data)
 
 
 # ===========================================================================

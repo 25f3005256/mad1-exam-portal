@@ -18,6 +18,32 @@
   {% endfor %}
 </div>
 
+<!-- Available slots: every slot I can book right now -->
+<div class="card shadow-sm mb-4">
+  <div class="card-header fw-semibold">Available slots</div>
+  <div class="table-responsive">
+    <table class="table mb-0 align-middle">
+      <thead class="table-light">
+        <tr><th>Exam</th><th>Date</th><th>Time</th><th>Examiner</th><th>Seats left</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for s in slots %}
+          <tr>
+            <td>{{ s.exam.name }} <small class="text-muted">{{ s.exam.course.code }}</small></td>
+            <td>{{ s.date|d }}</td>
+            <td>{{ s.start_time|t }} to {{ s.end_time|t }}</td>
+            <td>{{ s.examiner.name }}</td>
+            <td>{{ s.available_seats }} / {{ s.capacity }}</td>
+            <td class="text-end">{{ post_button(url_for('student.book', slot_id=s.id), 'Book', 'primary') }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" class="text-muted">No slots open for booking right now.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
 <div class="row g-4">
   <!-- My booked slots -->
   <div class="col-lg-7">

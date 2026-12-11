@@ -11,6 +11,12 @@
   </div>
   <div class="text-nowrap">
     <a href="{{ url_for('admin.edit_exam', exam_id=exam.id) }}" class="btn btn-outline-primary">Edit</a>
+    {% if exam.status != 'Draft' %}
+      <a href="{{ url_for('admin.reports') }}#exam-{{ exam.id }}" class="btn btn-outline-secondary">Report</a>
+    {% endif %}
+    {% if locked %}
+      <a href="{{ url_for('admin.exam_results_csv', exam_id=exam.id) }}" class="btn btn-outline-secondary">Results CSV</a>
+    {% endif %}
     {% if exam.status == 'Draft' and not exam.slots %}
       {{ post_button(url_for('admin.delete_exam', exam_id=exam.id), 'Delete exam') }}
     {% endif %}

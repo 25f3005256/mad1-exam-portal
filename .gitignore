@@ -19,3 +19,6 @@ instance/
 scratch/
 
 
+
+# Personal study notes and report drafts (kept local, not part of the code base)
+docs/

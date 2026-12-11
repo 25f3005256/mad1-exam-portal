@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% from "macros.html" import status_badge %}
+{% block title %}Reports{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <h1 class="h3 mb-0">Exam reports</h1>
+  <a href="{{ url_for('admin.history_csv') }}" class="btn btn-outline-primary">Download all bookings (CSV)</a>
+</div>
+
+{% if not reports %}
+  <p class="text-muted">No exams have left Draft yet, so there is nothing to report.</p>
+{% else %}
+
+<!-- Overview: one row per exam, the name jumps to its detailed card below -->
+<table class="table table-hover bg-white shadow-sm align-middle mb-4">
+  <thead class="table-light">
+    <tr><th>Exam</th><th>Status</th><th>Booked</th><th>Cancelled</th><th>Completed</th>
+        <th>Seats filled</th><th>Average score</th></tr>
+  </thead>
+  <tbody>
+    {% for r in reports %}
+      <tr>
+        <td><a href="#exam-{{ r.exam.id }}">{{ r.exam.course.code }}: {{ r.exam.name }}</a></td>
+        <td>{{ status_badge(r.exam.status) }}</td>
+        <td>{{ r.counts['Booked'] }}</td>
+        <td>{{ r.counts['Cancelled'] }}</td>
+        <td>{{ r.counts['Completed'] }}</td>
+        <td>{{ r.taken }} / {{ r.capacity }} ({{ r.fill }}%)</td>
+        <td>{% if r.average is not none %}{{ '%.1f'|format(r.average) }} / {{ r.exam.max_marks }}{% else %}<span class="text-muted">-</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<!-- One detailed card per exam -->
+{% for r in reports %}
+  <div class="card shadow-sm mb-4" id="exam-{{ r.exam.id }}">
+    <div class="card-header fw-semibold d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <span>{{ r.exam.course.code }}: {{ r.exam.name }} {{ status_badge(r.exam.status) }}</span>
+      <span>
+        <a href="{{ url_for('admin.exam_detail', exam_id=r.exam.id) }}" class="btn btn-sm btn-outline-secondary">Open exam</a>
+        {% if r.evaluated %}
+          <a href="{{ url_for('admin.exam_results_csv', exam_id=r.exam.id) }}" class="btn btn-sm btn-outline-primary">Results CSV</a>
+        {% endif %}
+      </span>
+    </div>
+    <div class="card-body">
+      <div class="row g-4">
+        <!-- Seats and bookings -->
+        <div class="col-lg-4">
+          <h2 class="h6">Seats</h2>
+          <p class="mb-1">{{ r.taken }} of {{ r.capacity }} seats filled in {{ r.slots }} slot(s)</p>
+          <div class="progress mb-3" role="progressbar" aria-label="Seats filled"
+               aria-valuenow="{{ r.fill }}" aria-valuemin="0" aria-valuemax="100">
+            <div class="progress-bar" style="width: {{ r.fill }}%">{{ r.fill }}%</div>
+          </div>
+          <h2 class="h6">Bookings</h2>
+          <ul class="list-unstyled mb-0">
+            {% for status, n in r.counts.items() %}
+              <li>{{ status_badge(status) }} {{ n }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+
+        {% if r.evaluated %}
+          <!-- Score summary + spread -->
+          <div class="col-lg-4">
+            <h2 class="h6">Scores ({{ r.evaluated }} evaluated, out of {{ r.exam.max_marks }})</h2>
+            <p class="mb-2">Average <strong>{{ '%.1f'|format(r.average) }}</strong> ·
+              Highest <strong>{{ '%g'|format(r.highest) }}</strong> ·
+              Lowest <strong>{{ '%g'|format(r.lowest) }}</strong></p>
+            {% for label, n, pct in r.bands %}
+              <div class="d-flex align-items-center gap-2 mb-1">
+                <small class="report-label">{{ label }}</small>
+                <div class="progress flex-grow-1" role="progressbar" aria-label="{{ label }}"
+                     aria-valuenow="{{ pct }}" aria-valuemin="0" aria-valuemax="100">
+                  <div class="progress-bar bg-success" style="width: {{ pct }}%"></div>
+                </div>
+                <small class="report-count">{{ n }}</small>
+              </div>
+            {% endfor %}
+          </div>
+
+          <!-- Average per rubric -->
+          <div class="col-lg-4">
+            <h2 class="h6">Average per rubric</h2>
+            {% for rubric, avg, pct in r.rubrics %}
+              <div class="mb-2">
+                <small class="d-flex justify-content-between">
+                  <span>{{ rubric.criterion }}</span>
+                  <span>{{ '%.1f'|format(avg) }} / {{ '%g'|format(rubric.max_marks) }}</span>
+                </small>
+                <div class="progress" role="progressbar" aria-label="{{ rubric.criterion }}"
+                     aria-valuenow="{{ pct }}" aria-valuemin="0" aria-valuemax="100">
+                  <div class="progress-bar bg-info" style="width: {{ pct }}%"></div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="col-lg-8 text-muted">No evaluations yet, so there are no scores to show.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+{% endfor %}
+{% endif %}
+{% endblock %}

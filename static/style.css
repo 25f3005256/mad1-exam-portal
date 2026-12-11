@@ -8,3 +8,13 @@
 .stat-card .display-6 {
   font-weight: 600;
 }
+
+/* Reports page: fixed-width labels so the score bars line up */
+.report-label {
+  width: 4.5rem;
+}
+
+.report-count {
+  width: 1.5rem;
+  text-align: right;
+}
